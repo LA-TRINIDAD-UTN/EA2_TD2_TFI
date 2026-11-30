@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="96mm"
+   height="99mm"
+   viewBox="55 67 96 99"
+   version="1.1"
+   id="svg_logo_trinidad"
+   xmlns="http://www.w3.org/2000/svg">
+  <defs id="defs1">
+    <mask id="mask-corte-top">
+      <rect x="0" y="0" width="210" height="297" fill="#ffffff" />
+      <circle cx="90.422371" cy="129.14522" r="1.3608" fill="#000000" />
+      <circle cx="103.04832" cy="107.22057" r="1.3608" fill="#000000" />
+      <circle cx="115.67678" cy="129.14522" r="1.3608" fill="#000000" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:1.216;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="M 84.614268,85.709188 A 40.256077,40.256077 0 0 1 103.04832,81.240505" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:2.742;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="m 130.32078,109.31148 c -10.12314,17.53379 -10.12314,17.53379 -10.12314,17.53379" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:1.142;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="M 100.64563,72.432289 C 90.522493,89.966079 90.522493,89.966079 90.522493,89.966079" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:1.142;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="M 69.15667,127.05399 C 59.03353,144.58778 59.03353,144.58778 59.03353,144.58778" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:1.142;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="m 73.588472,127.05399 c -10.12314,17.53379 -10.12314,17.53379 -10.12314,17.53379" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:1.142;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="M 113.66596,86.67005 C 103.54282,69.13626 103.54282,69.13626 103.54282,69.13626" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:2.742;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="M 102.31629,155.27033 C 92.193153,137.73654 92.193153,137.73654 92.193153,137.73654" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:1.142;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="M 114.72821,96.212376 C 104.60507,78.678586 104.60507,78.678586 104.60507,78.678586" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:1.142;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="M 144.58763,140.23795 C 134.46449,122.70416 134.46449,122.70416 134.46449,122.70416" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:1.142;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="M 142.86438,144.95163 C 132.74124,127.41784 132.74124,127.41784 132.74124,127.41784" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:2.74201;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="m 76.332291,104.47856 c 20.246282,0 20.246282,0 20.246282,0" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:1.142;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="m 119.45946,144.73808 c 20.24628,0 20.24628,0 20.24628,0" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:1.142;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="m 122.50208,148.62101 c 20.24628,0 20.24628,0 20.24628,0" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:1.142;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="m 64.026339,144.74099 c 20.24628,0 20.24628,0 20.24628,0" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:1.142;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="m 67.068959,148.62392 c 20.24628,0 20.24628,0 20.24628,0" />
+    </mask>
+  </defs>
+
+  <g id="layer1">
+    <g id="grupo-superior" mask="url(#mask-corte-top)">
+      <path
+         style="fill:none;stroke:#E2E8F0;stroke-width:2.742;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="m 103.04832,71.765797 43.02761,74.526013 -86.055228,0 z"
+         transform="translate(0,0.3871928)" />
+      <circle
+         style="fill:none;stroke:#E2E8F0;stroke-width:1.216;"
+         cx="103.04832"
+         cy="121.44981"
+         r="41.425816" />
+      <path
+         style="fill:none;stroke:#E2E8F0;stroke-width:2.742;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="m 125.82965,111.61142 c -10.12314,17.53379 -10.12314,17.53379 -10.12314,17.53379" />
+      <path
+         style="fill:none;stroke:#E2E8F0;stroke-width:2.74201;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="M 100.51326,146.679 C 90.390122,129.14521 90.390122,129.14521 90.390122,129.14521" />
+      <path
+         style="fill:none;stroke:#E2E8F0;stroke-width:2.74201;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="m 82.802038,107.22057 c 20.246282,0 20.246282,0 20.246282,0" />
+    </g>
+
+    <g id="puntos-superior">
+      <circle
+         style="fill:none;stroke:#E2E8F0;stroke-width:1.142;"
+         cx="90.422371"
+         cy="129.14522"
+         r="1.9318092" />
+      <circle
+         style="fill:none;stroke:#E2E8F0;stroke-width:1.142;"
+         cx="103.04832"
+         cy="107.22057"
+         r="1.9318092" />
+      <circle
+         style="fill:none;stroke:#E2E8F0;stroke-width:1.142;"
+         cx="115.67678"
+         cy="129.14522"
+         r="1.9318092" />
+    </g>
+  </g>
+</svg>

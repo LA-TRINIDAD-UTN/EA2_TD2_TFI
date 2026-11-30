@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="256" height="256" viewBox="0 0 256 256" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <mask id="mask-corte-top">
+      <rect x="0" y="0" width="256" height="256" fill="#ffffff" />
+      <circle cx="111.4" cy="144.9" r="2.5" fill="#000000" />
+      <circle cx="134.4" cy="105.1" r="2.5" fill="#000000" />
+      <circle cx="157.4" cy="144.9" r="2.5" fill="#000000" />
+    </mask>
+  </defs>
+  <!-- Background -->
+  <rect x="8" y="8" width="240" height="240" rx="54" ry="54" fill="#0F141C" stroke="#00D2FF" stroke-width="4"/>
+  <!-- Inner Trinidad Logo -->
+  <g transform="translate(128, 128) scale(1.6) translate(-103.05, -116.5)">
+    <g id="grupo-superior">
+      <path style="fill:none;stroke:#E2E8F0;stroke-width:2.8;stroke-linecap:butt;stroke-linejoin:miter;"
+         d="m 103.04832,71.765797 43.02761,74.526013 -86.055228,0 z"
+         transform="translate(0,0.3871928)" />
+      <circle style="fill:none;stroke:#E2E8F0;stroke-width:1.2;"
+         cx="103.04832" cy="121.44981" r="41.425816" />
+      <path style="fill:none;stroke:#E2E8F0;stroke-width:2.8;stroke-linecap:butt;"
+         d="m 125.82965,111.61142 c -10.12314,17.53379 -10.12314,17.53379 -10.12314,17.53379" />
+      <path style="fill:none;stroke:#E2E8F0;stroke-width:2.8;stroke-linecap:butt;"
+         d="M 100.51326,146.679 C 90.390122,129.14521 90.390122,129.14521 90.390122,129.14521" />
+      <path style="fill:none;stroke:#E2E8F0;stroke-width:2.8;stroke-linecap:butt;"
+         d="m 82.802038,107.22057 c 20.246282,0 20.246282,0 20.246282,0" />
+    </g>
+    <g id="puntos-superior">
+      <circle style="fill:#00D2FF;stroke:#00D2FF;stroke-width:1.2;"
+         cx="90.422371" cy="129.14522" r="2.2" />
+      <circle style="fill:#00D2FF;stroke:#00D2FF;stroke-width:1.2;"
+         cx="103.04832" cy="107.22057" r="2.2" />
+      <circle style="fill:#00D2FF;stroke:#00D2FF;stroke-width:1.2;"
+         cx="115.67678" cy="129.14522" r="2.2" />
+    </g>
+  </g>
+</svg>

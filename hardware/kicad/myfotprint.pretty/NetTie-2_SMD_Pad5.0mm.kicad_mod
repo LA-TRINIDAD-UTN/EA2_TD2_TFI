@@ -1,0 +1,85 @@
+(footprint "NetTie-2_SMD_Pad5.0mm"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Net tie, 2 pin, 2.0mm square SMD pads")
+	(tags "net tie")
+	(property "Reference" "REF**"
+		(at 0 -2 0)
+		(layer "F.SilkS")
+		(hide yes)
+		(uuid "d723694e-f210-4529-8ee7-6bf02698d52e")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "NetTie-2_SMD_Pad5.0mm"
+		(at 0 2 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "f1fe6fcf-45f1-46eb-ac0f-ea31eddf2143")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "8497a0b5-79ee-4309-ad3d-172ac028e5ce")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "180f3990-a26f-4cad-b4df-55388d9a1308")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr exclude_from_pos_files exclude_from_bom allow_missing_courtyard)
+	(net_tie_pad_groups "1, 2")
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -3.775 -2.5)
+		(end 3.775 2.5)
+		(stroke
+			(width 0.2)
+			(type solid)
+		)
+		(fill yes)
+		(layer "F.Cu")
+		(uuid "986bb8f9-f583-4c52-bdfe-1c8d0cf2abc6")
+	)
+	(pad "1" smd circle
+		(at -2 0)
+		(size 2 2)
+		(layers "F.Cu")
+		(uuid "4b20987a-fa06-41ee-8fe9-1f613cd0f694")
+	)
+	(pad "2" smd circle
+		(at 2 0)
+		(size 2 2)
+		(layers "F.Cu")
+		(uuid "e552eba7-01c5-4f82-9af5-dfa9ba34f996")
+	)
+	(embedded_fonts no)
+)

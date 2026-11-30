@@ -1,0 +1,288 @@
+(footprint "Fuseholder_Clip-5x20mm_H_Inline_P21.00x5.35mm_D1.50mm_Horizontal"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Portafusible de clips 5x20 mm marcado H (el comprado, medido con calibre el 2026-09-14). Patas rectangulares 1,2 x 0,3 mm en linea con el fusible. Medidas: entre patas de un clip 5 mm interior / 6 mm exterior; largo exterior 21 mm, interior 10 mm. Centros: 10,3 mm entre clips, 5,35 mm entre patas. Agujero redondo 1,5 mm: la pata entra con +-0,3 mm de juego en el eje, cubre la incertidumbre de medida. Pads de 3 mm por los 5 A.")
+	(tags "fuse clip open 5x20 inline")
+	(property "Reference" "REF**"
+		(at 10.5 -4.6 0)
+		(layer "F.SilkS")
+		(uuid "52defc99-aab9-4a3f-b488-050a5c8b04f2")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Fuseholder_Clip-5x20mm_H_Inline_P21.00x5.35mm_D1.50mm_Horizontal"
+		(at 10.5 4.6 0)
+		(layer "F.Fab")
+		(uuid "a4741f1b-4c90-4488-a31d-6d182aba53fa")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "8a42c4e3-f787-4af0-9119-5befff157e25")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "db576f98-5100-4a4e-8a07-01b16f854038")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -0.5 -3.1)
+		(end 5.85 -3.1)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "00d23639-2c45-4c5e-8979-23a7c6f988a2")
+	)
+	(fp_line
+		(start -0.5 3.1)
+		(end 5.85 3.1)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "e9a7da76-5603-47fd-b550-0be9d73beb39")
+	)
+	(fp_line
+		(start -0.5 -3.1)
+		(end -0.5 -1.8)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "eef092d4-754f-4225-a3df-f97385aab5a5")
+	)
+	(fp_line
+		(start -0.5 3.1)
+		(end -0.5 1.8)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "e7222199-3b63-4273-b5ba-b6e2bb53806a")
+	)
+	(fp_line
+		(start 5.85 -3.1)
+		(end 5.85 -1.8)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "7c3958f0-a440-4f21-990f-80f09ecf54ab")
+	)
+	(fp_line
+		(start 5.85 3.1)
+		(end 5.85 1.8)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "095cfd11-7099-466f-b773-9e0c521d1f56")
+	)
+	(fp_line
+		(start 15.15 -3.1)
+		(end 21.5 -3.1)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "6a3849fc-33ab-4415-88f9-d6565bfc4c7c")
+	)
+	(fp_line
+		(start 15.15 3.1)
+		(end 21.5 3.1)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "851caa28-2f32-44af-b07f-7d53d51c93d7")
+	)
+	(fp_line
+		(start 15.15 -3.1)
+		(end 15.15 -1.8)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "bb01ad05-e208-4fad-b9a8-ed9395dfc6a8")
+	)
+	(fp_line
+		(start 15.15 3.1)
+		(end 15.15 1.8)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "0421a90a-91fc-4b45-b36e-3b0786697fc7")
+	)
+	(fp_line
+		(start 21.5 -3.1)
+		(end 21.5 -1.8)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "3649491e-af57-458f-b9fb-3af2e70985d8")
+	)
+	(fp_line
+		(start 21.5 3.1)
+		(end 21.5 1.8)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "35fc5155-269d-4ff7-bfc4-f14b620218cd")
+	)
+	(fp_line
+		(start 5.85 -2.6)
+		(end 15.15 -2.6)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "b42c48a2-efde-40a3-8d3c-9f432fd9a2f1")
+	)
+	(fp_line
+		(start 5.85 2.6)
+		(end 15.15 2.6)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "a824d257-e161-445a-b6e4-ed7d9088aa10")
+	)
+	(fp_rect
+		(start -0.15 -3.0)
+		(end 5.5 3.0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "8589dd43-322f-4b85-8532-e1d244d78e11")
+	)
+	(fp_rect
+		(start 15.5 -3.0)
+		(end 21.15 3.0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "411b68c3-d363-44d0-ba1c-08de234c0c4d")
+	)
+	(fp_rect
+		(start 0.5 -2.5)
+		(end 20.5 2.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "42831c92-12ab-4672-ae04-4cfc88d6b487")
+	)
+	(fp_rect
+		(start -1.75 -3.6)
+		(end 22.75 3.6)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "8aa80f2c-bac5-4a29-911a-c23ee8223d96")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 10.5 0 0)
+		(layer "F.Fab")
+		(uuid "3c3f65d8-6454-4880-ae4b-efd60ab5a454")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "1" thru_hole roundrect
+		(at 0 0)
+		(size 3 3)
+		(drill 1.5)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(roundrect_rratio 0.25)
+		(uuid "d5cfe335-ac94-4b7b-87df-4821ad7545f5")
+	)
+	(pad "1" thru_hole roundrect
+		(at 5.35 0)
+		(size 3 3)
+		(drill 1.5)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(roundrect_rratio 0.25)
+		(uuid "1105fd87-c196-48cd-b79a-f2c3ee7f10b4")
+	)
+	(pad "2" thru_hole circle
+		(at 15.65 0)
+		(size 3 3)
+		(drill 1.5)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "eb594895-d845-46e4-b2e9-e6ef106edd4f")
+	)
+	(pad "2" thru_hole circle
+		(at 21 0)
+		(size 3 3)
+		(drill 1.5)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "a202151f-d6a1-4e28-b809-1bc115fc3b44")
+	)
+	(embedded_fonts no)
+)
