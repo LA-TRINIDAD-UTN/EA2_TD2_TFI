@@ -65,3 +65,15 @@ software/       Aplicación de PC
 informe/        Informe técnico final en PDF
 fotos/          Imágenes de este README
 ```
+
+## Licencia
+
+Copyright © 2026 Alejo López Demichelis, Agustín Suppo Laguia y Laureano Reinoso. Los trabajos derivados y las modificaciones deben publicarse con la misma licencia.
+
+| Carpeta                 | Licencia                                         |
+|-------------------------|--------------------------------------------------|
+| `firmware/`, `software/`, `simulaciones/` | [GPL-3.0](LICENSE)             |
+| `hardware/`             | [CERN-OHL-S-2.0](hardware/LICENSE)               |
+| `informe/`, `fotos/`    | [CC BY-SA 4.0](informe/LICENSE)                  |
+
+Código de terceros incluido en `firmware/`, con su licencia original: FreeRTOS (MIT), CMSIS de Arm y ST (Apache-2.0), [stm32-ssd1306](https://github.com/afiskon/stm32-ssd1306) (MIT) y [scpi-parser](https://github.com/j123b567/scpi-parser) (BSD-2-Clause).
