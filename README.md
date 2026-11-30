@@ -11,9 +11,9 @@ UTN Facultad Regional Córdoba · 2026
 
 | Nombre                  | GitHub     |
 |-------------------------|------------|
-| Alejo López Demichelis  | @usuario   |
-| Agustín Suppo Laguia    | @usuario   |
-| Laureano Reinoso        | @usuario   |
+| Alejo López Demichelis  | [@alejolopez-ar](https://github.com/alejolopez-ar) |
+| Agustín Suppo Laguia    | [@Agustin-Suppo](https://github.com/Agustin-Suppo) |
+| Laureano Reinoso        | [@laurey45](https://github.com/laurey45) |
 
 ## Descripción
 
