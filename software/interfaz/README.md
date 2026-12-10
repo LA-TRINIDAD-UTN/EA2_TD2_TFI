@@ -39,6 +39,11 @@
    - **Auto-Logging continuo:** Registro directo a disco con intervalo configurable.
    - **Presets de Baterías:** 1-clic para Li-Ion (1S a 4S), LiFePO4 y Plomo-Ácido.
    - Configuración de polling y control remoto `SYST:REM`.
+   - **Ensayo de batería:** el corte por tensión mínima lo hace la carga (`SOUR:VOLT:CUT`), así sigue
+     andando si la PC se cuelga. La interfaz corta igual como respaldo si la tensión queda 1 s abajo.
+   - **Calibración y límite:** lee los coeficientes de la carga (`CAL:*`), los edita, los aplica
+     y los graba en su flash (con la salida apagada). También los guarda y carga como JSON. Elige
+     qué hace la carga si el DUT no entrega lo pedido: seguirlo (TRACK) o cortar (TRIP).
 
 7. **Modo Simulación / Demo Completo**:
    - Emulación de hardware virtual sin necesidad de conectar la Blue Pill física.
@@ -52,7 +57,7 @@
 Al descargar el repositorio, podés instalar la aplicación directamente en tu sistema para abrirla desde el menú de aplicaciones o con su icono en el escritorio:
 
 ```bash
-# Desde la raíz del repositorio
+# Desde la carpeta software/
 ./instalar_app.sh
 ```
 
@@ -91,16 +96,21 @@ python3 main.py
 
 | Comando SCPI | Acción / Función |
 | :--- | :--- |
-| `*IDN?` | Identificación: `Trinidad, LEP, 0000, <fecha>` |
+| `*IDN?` | Identificación: `La Trinidad,CEP,0000,<versión>+<hash> <fecha>` |
 | `*RST` | Reset seguro (salida OFF, modo CC, setpoints a 0) |
 | `OUTP:STAT <ON\|OFF>` | Enciende / apaga el relé de potencia y MOSFET |
 | `OUTP:STAT?` | Consulta estado de salida (`1` o `0`) |
 | `OUTP:PROT:TRIP?` | Consulta alarma latcheada (`NONE`, `OVP`, `OCP`, `OPP`, `OTP`, etc.) |
 | `OUTP:PROT:CLE` | Rearma el instrumento tras un disparo de protección |
-| `SOUR:FUNC <CC\|CR\|CP>` | Configura el modo de trabajo |
+| `SOUR:VOLT:CUT <V>` | Corte por tensión mínima en la carga (0 apaga): V < corte 0,5 s → `VCUT`. Lo usa el ensayo de batería |
+| `OUTP:LIM?` | `0`, o `1,<techo A>` si el DUT no entrega lo pedido |
+| `OUTP:LIM:MODE <TRACK\|TRIP>` | Seguir al DUT limitado o cortar con `LIMIT` (no se guarda, arranca en TRACK) |
+| `SOUR:FUNC <CC\|CR\|CP>` | Configura el modo de trabajo (la consigna del modo nuevo sigue a lo que pasaba, sin salto) |
 | `SOUR:CURR:LEV <num>` | Fija corriente en Amperios (0.000 a 5.000 A) |
 | `SOUR:RES:LEV <num>` | Fija resistencia en Ohmios (1.0 a 1000.0 Ω) |
 | `SOUR:POW:LEV <num>` | Fija potencia en Watts (0.0 a 60.0 W) |
 | `MEAS:ALL?` | Telemetría rápida: `<V>, <I>, <P>, <T>` |
+| `CAL:VOLT\|CURR\|DAC <g>,<o>` / `CAL:TEMP <o>` | Coeficientes de calibración (en uso, sin grabar) |
+| `CAL:SAVE` / `CAL:DEF` / `CAL:STAT?` | Graba en flash (salida OFF) / valores de fábrica / `FLASH\|DEFAULT,<sin grabar>` |
 | `SYST:ERR?` | Consulta último código de error |
 | `SYST:REM` / `SYST:LOC` | Toma / libera control remoto de perilla y botones físicos |

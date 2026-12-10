@@ -26,10 +26,11 @@ class ControlPanelWidget(QFrame):
         self.setObjectName("control_panel")
         self.setProperty("class", "card")
 
+        # Mismos valores seguros que el firmware al arrancar: 0 A, R máxima, 0 W
         self.mode_setpoints = {
-            "CC": 1.000,
-            "CR": 10.0,
-            "CP": 10.0
+            "CC": 0.0,
+            "CR": ScpiProtocol.LIMITS["R_MAX"],
+            "CP": 0.0
         }
         self.current_mode = "CC"
         self.current_setpoint = self.mode_setpoints["CC"]
@@ -285,8 +286,16 @@ class ControlPanelWidget(QFrame):
     def _on_mode_clicked(self, idx: int):
         code = self.modes[idx][0]
         self.set_mode(code)
+        # Sólo el modo: desde el firmware 0.5 la carga elige la consigna del modo
+        # nuevo sin salto (la que coincide con lo que estaba pasando, o la segura)
+        # y la ventana principal la pide y la muestra con set_load_setpoint().
         self.mode_changed.emit(code)
-        self.setpoint_changed.emit(self.current_setpoint)
+
+    def set_load_setpoint(self, mode: str, val: float):
+        """Consigna informada por la carga (SOUR:<x>:LEV?): se muestra sin reenviarla."""
+        self.mode_setpoints[mode] = val
+        if mode == self.current_mode:
+            self.set_mode(mode)     # recarga spin y slider con las señales bloqueadas
 
     def set_mode(self, mode: str):
         """Updates UI according to selected mode."""

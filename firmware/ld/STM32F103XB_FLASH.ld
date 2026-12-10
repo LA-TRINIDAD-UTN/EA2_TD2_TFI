@@ -32,7 +32,7 @@
 ENTRY(Reset_Handler)
 
 /* Highest address of the user mode stack */
-_estack = 0x20004FFF;    /* end of RAM */
+_estack = 0x20005000;    /* end of RAM (20 KB) */
 
 /* Generate a link error if heap and stack don't fit into RAM */
 _Min_Heap_Size = 0x200;      /* required amount of heap  */
@@ -41,13 +41,23 @@ _Min_Stack_Size = 0x400; /* required amount of stack */
 /* Specify the memory areas */
 MEMORY
 {
-FLASH (rx)      : ORIGIN = 0x08000000, LENGTH = 64K
+FLASH (rx)      : ORIGIN = 0x08000000, LENGTH = 63K
+CALIB (r)       : ORIGIN = 0x0800FC00, LENGTH = 1K    /* calibración, ver app/calib.h */
 RAM (xrw)       : ORIGIN = 0x20000000, LENGTH = 20K
 }
 
 /* Define output sections */
 SECTIONS
 {
+  /* Página de calibración: no se programa con el firmware (NOLOAD), así un
+   * make flash no borra la calibración guardada... salvo que el programador
+   * borre el chip entero (ver README). */
+  .calib (NOLOAD) :
+  {
+    _calib_start = .;
+    . = . + 1K;
+  } >CALIB
+
   /* The startup code goes first into FLASH */
   .isr_vector :
   {

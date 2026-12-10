@@ -15,7 +15,7 @@ from PyQt5.QtWidgets import (
     QScrollArea
 )
 from PyQt5.QtGui import QIcon
-from PyQt5.QtCore import Qt, pyqtSlot
+from PyQt5.QtCore import QSettings, Qt, pyqtSlot
 
 from gui.styles import (
     get_stylesheet, get_dark_palette, COLOR_VOLTAGE, COLOR_CURRENT, COLOR_POWER, COLOR_TEMPERATURE
@@ -170,9 +170,9 @@ class MainWindow(QMainWindow):
         self.grid_readouts.setSpacing(6)
 
         self.card_voltage = TelemetryDisplayCard("Tensión", "V", COLOR_VOLTAGE, decimals=2)
-        self.card_current = TelemetryDisplayCard("Corriente", "A", COLOR_CURRENT, decimals=2)
-        self.card_power = TelemetryDisplayCard("Potencia", "W", COLOR_POWER, decimals=1)
-        self.card_temp = TelemetryDisplayCard("Temperatura", "°C", COLOR_TEMPERATURE, decimals=0)
+        self.card_current = TelemetryDisplayCard("Corriente", "A", COLOR_CURRENT, decimals=3)
+        self.card_power = TelemetryDisplayCard("Potencia", "W", COLOR_POWER, decimals=2)
+        self.card_temp = TelemetryDisplayCard("Temperatura", "°C", COLOR_TEMPERATURE, decimals=1)
 
         self.card_voltage.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         self.card_current.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
@@ -255,10 +255,15 @@ class MainWindow(QMainWindow):
             self.battery_dialog.load_toggle_requested.connect(self._on_battery_load_toggle_requested)
             self.battery_dialog.panel.cutoff_tripped.connect(self._on_battery_cutoff_tripped)
             self.battery_dialog.panel.setpoint_changed.connect(self._on_battery_current_changed)
+            self.battery_dialog.panel.cutoff_changed.connect(
+                lambda v: self.serial_worker.send_command(ScpiProtocol.format_set_vcut(v))
+                if self.control_panel.is_load_on else None)
 
         is_load_on = self.control_panel.is_load_on
         self.battery_dialog.update_load_state(is_load_on)
         self.battery_dialog.exec_()
+        # Fuera del ensayo el corte por tensión no tiene sentido: apagarlo
+        self.serial_worker.send_command(ScpiProtocol.format_set_vcut(0.0))
 
     def _on_battery_load_toggle_requested(self, is_active: bool):
         if is_active:
@@ -266,6 +271,9 @@ class MainWindow(QMainWindow):
             self.control_panel.set_mode("CC")
             i_dis = self.battery_dialog.panel.discharge_current
             self.control_panel.spin_setpoint.setValue(i_dis)
+            # El corte lo hace la carga (sigue andando si la PC se cuelga)
+            self.serial_worker.send_command(
+                ScpiProtocol.format_set_vcut(self.battery_dialog.panel.cutoff_voltage))
         self._on_output_toggled(is_active)
         self.control_panel.set_load_status(is_active)
         if self.battery_dialog:
@@ -283,9 +291,10 @@ class MainWindow(QMainWindow):
         mah = stats.get('mah', 0.0)
         wh = stats.get('wh', 0.0)
         time_str = stats.get('time_str', '')
+        quien = "por la carga" if stats.get('by_load') else "por la interfaz (respaldo)"
         msg = (
             f"🔋 CORTE DE BATERÍA ALCANZADO (V={v:.2f}V <= {v_cut:.2f}V).\n"
-            f"Carga DESCONECTADA automáticamente.\n"
+            f"Carga DESCONECTADA {quien}.\n"
             f"Capacidad entregada: {mah:.1f} mAh ({wh:.3f} Wh) en {time_str}."
         )
         self.status_bar.showMessage(msg, 8000)
@@ -298,6 +307,10 @@ class MainWindow(QMainWindow):
     # --- Communication Slot Handlers ---
     def _on_connect_requested(self, port: str, baud: int, is_sim: bool):
         self.serial_worker.connect_target(port, baud, is_sim)
+        # La carga no guarda el modo ante un DUT limitado (arranca en TRACK)
+        lim_mode = QSettings("LaTrinidad", "interfaz").value("lim_mode", "TRACK")
+        if lim_mode in ScpiProtocol.LIM_MODES:
+            self.serial_worker.send_command(ScpiProtocol.format_set_lim_mode(lim_mode))
 
     def _on_disconnect_requested(self):
         self.control_panel.set_load_status(False)
@@ -306,6 +319,8 @@ class MainWindow(QMainWindow):
     def _on_mode_changed(self, mode: str):
         cmd = ScpiProtocol.format_set_mode(mode)
         self.serial_worker.send_command(cmd)
+        # La carga elige la consigna del modo nuevo sin salto: pedirla para mostrarla
+        self.serial_worker.send_command(ScpiProtocol.format_query_level(mode))
 
     def _on_setpoint_changed(self, val: float):
         mode = self.control_panel.current_mode
@@ -374,6 +389,21 @@ class MainWindow(QMainWindow):
                self.control_panel.set_load_status(out_act)
             if self.battery_dialog is not None:
                self.battery_dialog.update_load_state(out_act)
+        if 'idn' in data:
+            idn = data['idn']
+            self.serial_panel.set_firmware(idn['firmware'])
+            if idn['version'] < (0, 5):
+                self.status_bar.showMessage(
+                    f"⚠️ Firmware {idn['firmware'] or '?'}: sin calibración por SCPI, TRACK/TRIP ni "
+                    "corte por tensión (requieren 0.5)", 10000)
+
+        if data.get('protection_trip') == "VCUT":
+            # Fin de descarga: no es una falla. Cerrar el ensayo y reconocer.
+            if self.battery_dialog is not None and not self.battery_dialog.panel.cutoff_reached:
+                self.battery_dialog.panel.finish(self.battery_dialog.panel.cutoff_voltage, by_load=True)
+            self.serial_worker.send_command(ScpiProtocol.CMD_PROT_CLEAR)
+            self.serial_worker.send_command(ScpiProtocol.CMD_PROT_TRIP_QUERY)
+
         if 'protection_trip' in data:
             trip = data['protection_trip']
             self.protection_panel.update_protection_status(trip)
@@ -384,6 +414,13 @@ class MainWindow(QMainWindow):
             mode = data['mode'].upper()
             if mode in ScpiProtocol.MODES and mode != self.control_panel.current_mode:
                 self.control_panel.set_mode(mode)
+
+        if 'level' in data:
+            mode, val = data['level']
+            self.control_panel.set_load_setpoint(mode, val)
+
+        if 'limited' in data:
+            self.protection_panel.set_limited(data['limited'], data.get('lim_ceiling'))
 
     @pyqtSlot(bool, str)
     def _on_connection_status_changed(self, is_connected: bool, message: str):
@@ -401,6 +438,14 @@ class MainWindow(QMainWindow):
     def _on_scpi_error_received(self, err_msg: str):
         self.status_bar.showMessage(f"⚠️ {err_msg}", 5000)
 
+    def _disconnect_settings(self, dlg):
+        for sig, slot in ((self.serial_worker.calib_signal, dlg.cal_tab.on_calib_data),
+                          (self.serial_worker.status_signal, dlg.cal_tab.on_status)):
+            try:
+                sig.disconnect(slot)
+            except TypeError:
+                pass
+
     # --- Settings Dialog Handler ---
     def _open_settings_dialog(self, tab_index: int = 0):
         baud = getattr(self.serial_panel, 'baudrate', 115200)
@@ -408,6 +453,10 @@ class MainWindow(QMainWindow):
         dlg = SettingsDialog(baud, is_sim, self.plots_widget, self)
         dlg.settings_applied.connect(self._on_settings_applied)
         dlg.trigger_command.connect(self.serial_worker.send_command)
+        self.serial_worker.calib_signal.connect(dlg.cal_tab.on_calib_data)
+        self.serial_worker.status_signal.connect(dlg.cal_tab.on_status)
+        dlg.finished.connect(lambda _r: self._disconnect_settings(dlg))
+        dlg.cal_tab.read_from_load()
 
         if tab_index > 0:
             dlg.select_tab(tab_index)

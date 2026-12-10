@@ -1,0 +1,33 @@
+{
+    "configurations": [
+        {
+            "name": "STM32F103 (arm-none-eabi)",
+            "includePath": [
+                "${workspaceFolder}/src",
+                "${workspaceFolder}/src/app",
+                "${workspaceFolder}/src/drivers",
+                "${workspaceFolder}/CMSIS",
+                "${workspaceFolder}/build",
+                "${workspaceFolder}/third_party/FreeRTOS/include",
+                "${workspaceFolder}/third_party/FreeRTOS/portable/GCC/ARM_CM3",
+                "${workspaceFolder}/third_party/scpi-parser/inc",
+                "${workspaceFolder}/third_party/scpi-parser/src",
+                "${workspaceFolder}/third_party/ssd1306"
+            ],
+            "defines": [
+                "STM32F103xB",
+                "USE_CUSTOM_DTOSTRE=1"
+            ],
+            "compilerPath": "/usr/bin/arm-none-eabi-gcc",
+            "compilerArgs": [
+                "-mcpu=cortex-m3",
+                "-mthumb",
+                "--specs=nano.specs"
+            ],
+            "cStandard": "gnu11",
+            "cppStandard": "gnu++14",
+            "intelliSenseMode": "linux-gcc-arm"
+        }
+    ],
+    "version": 4
+}

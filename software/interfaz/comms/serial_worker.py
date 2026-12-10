@@ -4,6 +4,7 @@ Implements non-blocking Request-Response communication over physical Serial (PyS
 and virtual hardware simulation with QThread and Qt Signals.
 """
 
+import os
 import time
 import logging
 from typing import Optional, List
@@ -28,6 +29,7 @@ class SerialWorker(QThread):
     connection_status_signal = pyqtSignal(bool, str) # is_connected, message
     raw_data_signal = pyqtSignal(str, bool)       # text, is_tx
     error_signal = pyqtSignal(str)                # error message
+    calib_signal = pyqtSignal(dict)               # {'volt': [g, o]} | {'state': 'FLASH', 'dirty': bool}
 
     def __init__(self):
         super().__init__()
@@ -55,17 +57,37 @@ class SerialWorker(QThread):
         self.poll_telemetry_interval = 0.100  # 100 ms (10 Hz)
         self.poll_status_interval = 1.000     # 1000 ms (1 Hz)
 
-    @staticmethod
-    def get_available_ports() -> List[str]:
-        """Returns detected serial ports on the host system."""
-        ports = []
+    # USB CDC de la carga (firmware 0.5): pid.codes 1209:0001
+    CEP_USB_VID_PID = (0x1209, 0x0001)
+
+    @classmethod
+    def get_available_ports(cls) -> List[tuple]:
+        """Puertos detectados como (ruta, etiqueta), con el USB de la carga primero.
+
+        Para el USB de la carga se usa el enlace de /dev/serial/by-id, que no cambia
+        si al reiniciarla vuelve como ttyACM1 en vez de ttyACM0."""
+        cep, others = [], []
         try:
-            detected = serial.tools.list_ports.comports()
-            for p in detected:
-                ports.append(p.device)
+            for p in serial.tools.list_ports.comports():
+                if (p.vid, p.pid) == cls.CEP_USB_VID_PID:
+                    path = p.device
+                    by_id = "/dev/serial/by-id"
+                    if os.path.isdir(by_id):
+                        for name in sorted(os.listdir(by_id)):
+                            full = os.path.join(by_id, name)
+                            if os.path.realpath(full) == os.path.realpath(p.device):
+                                path = full
+                                break
+                    cep.append((path, f"CEP USB ({os.path.basename(p.device)})"))
+                elif p.vid is None and os.path.basename(p.device).startswith("ttyS"):
+                    continue    # UART de la placa madre (ttyS0..31), casi nunca existen
+                else:
+                    desc = p.product or (p.description if p.description != "n/a" else "")
+                    label = os.path.basename(p.device) + (f" — {desc}" if desc else "")
+                    others.append((p.device, label))
         except Exception as e:
             logger.error(f"Error enumerating serial ports: {e}")
-        return ports
+        return cep + sorted(others)
 
     def connect_target(self, port: str, baud: int = 115200, simulation: bool = False):
         """Requests connection to physical serial port or virtual simulator."""
@@ -180,6 +202,7 @@ class SerialWorker(QThread):
             resp_outp = self.simulator.process_command(ScpiProtocol.CMD_OUTP_QUERY)
             resp_func = self.simulator.process_command(ScpiProtocol.CMD_FUNC_QUERY)
             resp_curr = self.simulator.process_command(ScpiProtocol.CMD_CURR_QUERY)
+            resp_lim = self.simulator.process_command(ScpiProtocol.CMD_LIM_QUERY)
 
             status_dict = {
                 'protection_trip': ScpiProtocol.parse_protection_trip(resp_prot or "NONE"),
@@ -187,6 +210,7 @@ class SerialWorker(QThread):
                 'mode': (resp_func or "CC").strip(),
                 'setpoint': float((resp_curr or "0.0").strip()) if resp_curr else 0.0
             }
+            status_dict.update(self._parse_limited(resp_lim))
             self.status_signal.emit(status_dict)
 
     def _handle_physical_serial_step(self, port: str, baud: int, pending_cmd: Optional[str], now: float):
@@ -228,13 +252,13 @@ class SerialWorker(QThread):
             self.last_status_poll = now
             resp_prot = self._execute_serial_transaction(ScpiProtocol.CMD_PROT_TRIP_QUERY, expect_response=True)
             resp_outp = self._execute_serial_transaction(ScpiProtocol.CMD_OUTP_QUERY, expect_response=True)
+            resp_lim = self._execute_serial_transaction(ScpiProtocol.CMD_LIM_QUERY, expect_response=True)
 
             trip = ScpiProtocol.parse_protection_trip(resp_prot or "NONE")
             outp = ScpiProtocol.parse_output_state(resp_outp or "0")
-            self.status_signal.emit({
-                'protection_trip': trip,
-                'output_active': outp
-            })
+            status = {'protection_trip': trip, 'output_active': outp}
+            status.update(self._parse_limited(resp_lim))
+            self.status_signal.emit(status)
 
     def _execute_serial_transaction(self, cmd: str, expect_response: bool) -> Optional[str]:
         """Sends command to physical serial port and optionally waits for one line of response."""
@@ -261,9 +285,43 @@ class SerialWorker(QThread):
             self.ser = None
             return None
 
+    @staticmethod
+    def _parse_limited(response: Optional[str]) -> dict:
+        """OUTP:LIM? -> '0' | '1,<techo A>'. Firmware viejo: sin respuesta, no informa nada."""
+        if not response:
+            return {}
+        vals = ScpiProtocol.parse_float_list(response)
+        if not vals:
+            return {}
+        out = {'limited': vals[0] == 1}
+        if len(vals) > 1:
+            out['lim_ceiling'] = vals[1]
+        return out
+
     def _dispatch_scpi_response(self, query_cmd: str, response: str):
         """Dispatches query response to appropriate signals."""
         cmd_upper = query_cmd.strip().upper()
+        if cmd_upper.startswith("*IDN?"):
+            self.status_signal.emit({'idn': ScpiProtocol.parse_idn(response)})
+            return
+        if cmd_upper.startswith("CAL:STAT?"):
+            parts = response.strip().split(",")
+            self.calib_signal.emit({'state': parts[0].strip(),
+                                    'dirty': len(parts) > 1 and parts[1].strip() == "1"})
+            return
+        if cmd_upper.startswith("CAL:"):
+            for key, cmd, _n in ScpiProtocol.CAL_CHANNELS:
+                if cmd_upper.startswith(cmd + "?"):
+                    vals = ScpiProtocol.parse_float_list(response)
+                    if vals:
+                        self.calib_signal.emit({key: vals})
+            return
+        if cmd_upper.startswith("OUTP:LIM:MODE?"):
+            self.status_signal.emit({'lim_mode': response.strip().upper()})
+            return
+        if cmd_upper.startswith("OUTP:LIM?"):
+            self.status_signal.emit(self._parse_limited(response))
+            return
         if "MEAS:ALL?" in cmd_upper:
             parsed = ScpiProtocol.parse_measure_all(response)
             if parsed:
@@ -275,6 +333,12 @@ class SerialWorker(QThread):
         elif "OUTP:STAT?" in cmd_upper:
             state = ScpiProtocol.parse_output_state(response)
             self.status_signal.emit({'output_active': state})
+        elif cmd_upper.startswith(("SOUR:CURR:LEV?", "SOUR:RES:LEV?", "SOUR:POW:LEV?")):
+            mode = {"CURR": "CC", "RES": "CR", "POW": "CP"}[cmd_upper.split(":")[1]]
+            try:
+                self.status_signal.emit({'level': (mode, float(response.strip()))})
+            except ValueError:
+                pass
         elif "SOUR:FUNC?" in cmd_upper:
             mode = response.strip().upper()
             self.status_signal.emit({'mode': mode})
@@ -282,6 +346,7 @@ class SerialWorker(QThread):
             code, msg = ScpiProtocol.parse_system_error(response)
             if code != 0:
                 self.error_signal.emit(f"SCPI Error {code}: {msg}")
+            self.calib_signal.emit({'last_error': (code, msg)})
 
     def stop(self):
         """Stops the worker thread cleanly."""

@@ -21,6 +21,7 @@ from PyQt5.QtGui import QPixmap, QColor, QPalette
 from PyQt5.QtCore import Qt, pyqtSignal, QPoint
 
 from comms.protocol import ScpiProtocol
+from gui.components.calibration_tab import CalibrationTab
 
 class SettingsDialog(QDialog):
     # Emitted when settings are saved/applied
@@ -30,9 +31,9 @@ class SettingsDialog(QDialog):
     def __init__(self, current_baud: int = 115200, is_simulation: bool = False, plots_widget=None, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Ajustes del Sistema y Diagnóstico")
-        self.setMinimumWidth(760)
-        self.setMinimumHeight(520)
-        self.resize(780, 560)
+        self.setMinimumWidth(820)
+        self.setMinimumHeight(680)
+        self.resize(840, 710)
 
         # 1. Dark Mode Window Decorations and Frameless Setup
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Dialog)
@@ -172,10 +173,13 @@ class SettingsDialog(QDialog):
             }
         """)
 
-        self.tabs.addTab(self._create_comms_tab(), "⚡ Conexión y Serie")
-        self.tabs.addTab(self._create_diagnostic_tab(), "🛡️ Diagnóstico y Falla")
-        self.tabs.addTab(self._create_export_tab(), "💾 Exportación y Logging CSV")
-        self.tabs.addTab(self._create_about_tab(), "ℹ️ Info Instrumental")
+        self.tabs.addTab(self._create_comms_tab(), "⚡ Conexión")
+        self.tabs.addTab(self._create_diagnostic_tab(), "🛡️ Diagnóstico")
+        self.cal_tab = CalibrationTab()
+        self.cal_tab.send_command.connect(self.trigger_command)
+        self.tabs.addTab(self.cal_tab, "🎯 Calibración y límite")
+        self.tabs.addTab(self._create_export_tab(), "💾 Exportar CSV")
+        self.tabs.addTab(self._create_about_tab(), "ℹ️ Info")
 
         container_layout.addWidget(self.tabs)
 
@@ -411,10 +415,11 @@ class SettingsDialog(QDialog):
         l_layout = QVBoxLayout(limits_box)
         lbl_limits = QLabel(
             "• OVP (Sobretensión): 31.0 V (Disparo inmediato por comparador/ADC)\n"
-            "• OCP (Sobrecorriente): 5.30 A (Límite máximo seguro shunt)\n"
+            "• OCP (Sobrecorriente): 5.30 A; OCP_FAST 6.00 A (watchdog analógico del ADC)\n"
             "• OPP (Sobrepotencia): 65.0 W (Capacidad térmica cooler)\n"
-            "• OTP (Sobretemperatura): 60.0 °C (Aviso) / 80.0 °C (Corte crítico LM35)\n"
-            "• FAN_STALL: Pulso tacométrico < 500 RPM en operación activa"
+            "• OTP (Sobretemperatura): 70.0 °C en el encapsulado del MOSFET (LM35)\n"
+            "• FAN_STALL: < 300 RPM durante 2 s, con más de 5 W o 45 °C\n"
+            "• LIMIT: el DUT no entrega lo pedido y el modo es TRIP"
         )
         lbl_limits.setStyleSheet("color: #CBD5E1; font-size: 11px; font-family: monospace; line-height: 1.5;")
         l_layout.addWidget(lbl_limits)
@@ -549,8 +554,6 @@ class SettingsDialog(QDialog):
         Adapts stroke color to the dark palette and scales preserving aspect ratio.
         """
         candidate_paths = [
-            "/home/laurey45/Documents/Personal/Universidad/dibujo-transparente-svg/dibujo-transparente.svg",
-            os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../../../dibujo-transparente-svg/dibujo-transparente.svg")),
             os.path.abspath(os.path.join(os.path.dirname(__file__), "../assets/logo_trinidad.svg")),
         ]
 
@@ -618,10 +621,12 @@ class SettingsDialog(QDialog):
             "• Elemento de Potencia: MOSFET de Potencia IXYS IXTX90N25L2 (Linear Power)\n"
             "• Sistema Térmico: Disipador AMD Wraith Stealth 65W TDP + Cooler Tacométrico + Sensor LM35\n"
             "• Rango de Trabajo: 0 a 30 V | 0 a 5 A | 60 W Máx continuo\n"
-            "• Protocolo: SCPI conforme IEEE 488.2 sobre USART1 @ 115200 bps 8N1\n"
-            "• Protecciones Activas: OVP (31V), OCP (5.3A), OPP (65W), OTP (60°C/80°C), FAN_STALL"
+            "• Protocolo: SCPI (IEEE 488.2) por USB CDC o por USART1 a 115200 bps 8N1\n"
+            "• Protecciones: OVP (31 V), OCP (5.3 A; 6.0 A por watchdog del ADC), OPP (65 W), OTP (70 °C), "
+            "sensor LM35, FAN_STALL, LIMIT (DUT que no entrega lo pedido, en modo TRIP)"
         )
         info.setStyleSheet("color: #CBD5E1; font-size: 11px; line-height: 1.6; padding-left: 20px;")
+        info.setWordWrap(True)
         layout.addWidget(info)
 
         layout.addStretch()

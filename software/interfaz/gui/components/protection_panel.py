@@ -32,7 +32,7 @@ class ProtectionPanelWidget(QFrame):
             ("OVP", "31V"),
             ("OCP", "5.3A"),
             ("OPP", "65W"),
-            ("OTP", "60°C"),
+            ("OTP", "70°C"),
             ("SENSOR", "LM35"),
             ("FAN", "TAC")
         ]
@@ -68,6 +68,22 @@ class ProtectionPanelWidget(QFrame):
         self.rearm_requested.emit()
 
     @pyqtSlot(str)
+    def set_limited(self, limited: bool, ceiling=None):
+        """OUTP:LIM?: aviso (no protección) de que el DUT no entrega lo pedido."""
+        if self.btn_rearm.isEnabled():
+            return      # hay una protección disparada: ese cartel manda
+        if limited:
+            txt = "LIMITADO: EL DUT NO ENTREGA LO PEDIDO"
+            if ceiling is not None:
+                txt += f" ({ceiling:.3f} A)"
+            self.lbl_status.setText(txt)
+            self.lbl_status.setStyleSheet(
+                "background-color: #422006; color: #F59E0B; border: 1px solid #D97706; "
+                "border-radius: 5px; padding: 3px 8px; font-size: 11px; font-weight: 800;"
+            )
+        else:
+            self.update_protection_status("NONE")
+
     def update_protection_status(self, trip_reason: str):
         """Updates alarm display and badge highlights based on OUTP:PROT:TRIP? query."""
         reason = trip_reason.strip().upper()
@@ -81,7 +97,7 @@ class ProtectionPanelWidget(QFrame):
             self.btn_rearm.setStyleSheet("padding: 2px 10px; font-size: 11px; font-weight: bold;")
 
             for code, badge in self.badges.items():
-                val = "31V" if code == "OVP" else "5.3A" if code == "OCP" else "65W" if code == "OPP" else "60°C" if code == "OTP" else "LM35" if code == "SENSOR" else "TAC"
+                val = "31V" if code == "OVP" else "5.3A" if code == "OCP" else "65W" if code == "OPP" else "70°C" if code == "OTP" else "LM35" if code == "SENSOR" else "TAC"
                 badge.setText(f"{code} {val}")
                 badge.setStyleSheet(
                     "background-color: #0E141E; color: #64748B; border: 1px solid #1E293B; "
@@ -90,6 +106,10 @@ class ProtectionPanelWidget(QFrame):
         else:
             if "FAN" in reason:
                 self.lbl_status.setText("VENTILADOR PARADO (FAN STALL)")
+            elif reason == "LIMIT":
+                self.lbl_status.setText("CORTE: EL DUT NO ENTREGA LO PEDIDO")
+            elif reason == "VCUT":
+                self.lbl_status.setText("CORTE: TENSIÓN MÍNIMA ALCANZADA")
             else:
                 self.lbl_status.setText(f"ALERTA: {reason}")
 

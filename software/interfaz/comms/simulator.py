@@ -27,13 +27,22 @@ class ElectronicLoadSimulator:
         self.output_active: bool = False
         self.mode: str = "CC"
         self.curr_setpoint: float = 1.000   # Amperes (0 to 5.0 A)
-        self.res_setpoint: float = 10.00    # Ohms (1.0 to 1000.0 Ω)
+        self.res_setpoint: float = 1000.0   # Ohms (1.0 to 1000.0 Ω), por defecto la R más alta
         self.pow_setpoint: float = 10.00    # Watts (0 to 60.0 W)
 
         # Protection latches
         self.protection_tripped: str = "NONE"
         self.remote_mode: bool = False
         self.error_queue: list = []
+
+        # Firmware 0.5: modo ante un DUT limitado y calibración (en "flash" y en uso)
+        self.lim_mode: str = "TRACK"
+        self.vcut: float = 0.0
+        self.vcut_since: Optional[float] = None
+        self.cal_default = {"volt": [1.019618, 0.039199], "curr": [0.999297, -0.003771],
+                            "dac": [1.001645, 0.005491], "temp": [0.0]}
+        self.cal = {k: list(v) for k, v in self.cal_default.items()}
+        self.cal_flash = None
 
         # Simulated Bench Power Supply under test
         self.v_source_nominal: float = 12.00       # Volts (e.g., 12V bench supply)
@@ -64,14 +73,15 @@ class ElectronicLoadSimulator:
 
         # --- 1. IEEE 488.2 Common Commands ---
         if upper == "*IDN?":
-            return "Trinidad, LEP, 0000, 2026-10-07\n"
+            return "La Trinidad,CEP,0000,0.5+sim 2026-12-10\n"
 
         if upper == "*RST":
             self.output_active = False
             self.mode = "CC"
             self.curr_setpoint = 0.0
-            self.res_setpoint = 10.0
+            self.res_setpoint = 1000.0
             self.pow_setpoint = 0.0
+            self.vcut = 0.0
             return None
 
         if upper == "*CLS":
@@ -107,6 +117,32 @@ class ElectronicLoadSimulator:
         if upper in ("DIAG:FAN:STALL", "SIM:FAN:STALL"):
             self.trigger_fan_stall()
             return None
+
+        if upper.startswith("SOUR:VOLT:CUT"):
+            if "?" in upper:
+                return f"{self.vcut:.3f}\n"
+            try:
+                self.vcut = max(0.0, min(31.0, float(upper.split()[1])))
+            except (IndexError, ValueError):
+                self.error_queue.append((-224, "Illegal parameter value"))
+            return None
+
+        if upper == "OUTP:LIM?":
+            return "0\n"
+
+        if upper.startswith("OUTP:LIM:MODE"):
+            if "?" in upper:
+                return f"{self.lim_mode}\n"
+            parts = upper.split()
+            if len(parts) >= 2 and parts[1] in ScpiProtocol.LIM_MODES:
+                self.lim_mode = parts[1]
+            else:
+                self.error_queue.append((-224, "Illegal parameter value"))
+            return None
+
+        # --- CALibration (firmware 0.5) ---
+        if upper.startswith("CAL:"):
+            return self._process_cal(upper)
 
         # --- 3. SOURce Subsystem ---
         if upper.startswith("SOUR:FUNC"):
@@ -190,6 +226,32 @@ class ElectronicLoadSimulator:
 
         # Unrecognized SCPI command
         logger.warning(f"Sim: Undefined header '{raw}'")
+        self.error_queue.append((-113, "Undefined header"))
+        return None
+
+    def _process_cal(self, upper: str) -> Optional[str]:
+        if upper == "CAL:STAT?":
+            dirty = self.cal != (self.cal_flash or self.cal_default)
+            return f"{'FLASH' if self.cal_flash else 'DEFAULT'},{1 if dirty else 0}\n"
+        if upper == "CAL:SAVE":
+            if self.output_active:
+                self.error_queue.append((-200, "Execution error"))
+            else:
+                self.cal_flash = {k: list(v) for k, v in self.cal.items()}
+            return None
+        if upper == "CAL:DEF":
+            self.cal = {k: list(v) for k, v in self.cal_default.items()}
+            return None
+        for key, cmd, n in ScpiProtocol.CAL_CHANNELS:
+            if upper == cmd + "?":
+                return ",".join(f"{v:.6f}" for v in self.cal[key]) + "\n"
+            if upper.startswith(cmd + " "):
+                vals = ScpiProtocol.parse_float_list(upper[len(cmd) + 1:])
+                if not vals or len(vals) != n or ScpiProtocol.cal_range_errors(key, vals):
+                    self.error_queue.append((-224, "Illegal parameter value"))
+                else:
+                    self.cal[key] = vals
+                return None
         self.error_queue.append((-113, "Undefined header"))
         return None
 
@@ -278,6 +340,16 @@ class ElectronicLoadSimulator:
         self.last_voltage = voltage
         self.last_current = current
         self.last_power = power
+
+        # Corte por tensión mínima, como el firmware: 0,5 s por debajo
+        if self.output_active and self.vcut > 0 and voltage < self.vcut:
+            if self.vcut_since is None:
+                self.vcut_since = now
+            elif now - self.vcut_since >= 0.5 and self.protection_tripped == "NONE":
+                self.protection_tripped = "VCUT"
+                self.output_active = False
+        else:
+            self.vcut_since = None
 
     def trigger_fan_stall(self):
         """Simulates cooler fan stall or tachometer disconnection."""

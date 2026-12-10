@@ -8,6 +8,7 @@ Features:
 (Baudrate and Demo/Simulation mode are configured in Settings per requirements)
 """
 
+import os
 from PyQt5.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QComboBox, QPushButton
 )
@@ -29,7 +30,9 @@ class SerialPanelWidget(QFrame):
         # Config persistente (~/.config/LaTrinidad/interfaz.conf); baud y simulador
         # se cambian desde SettingsDialog, el puerto al conectar
         self.settings = QSettings("LaTrinidad", "interfaz")
-        self.preferred_port: str = self.settings.value("serial/port", "/dev/ttyUSB0", type=str)
+        self.preferred_port: str = self.settings.value("serial/port", "", type=str)
+        self._first_scan = True
+        self.firmware = ""
         self.baudrate: int = self.settings.value("serial/baudrate", 115200, type=int)
         self.is_simulation: bool = self.settings.value("serial/simulation", False, type=bool)
 
@@ -53,7 +56,7 @@ class SerialPanelWidget(QFrame):
         layout.addWidget(lbl_port)
 
         self.combo_port = QComboBox()
-        self.combo_port.setMinimumWidth(120)
+        self.combo_port.setMinimumWidth(170)
         layout.addWidget(self.combo_port)
 
         # Clearly Labeled Refresh Button
@@ -92,18 +95,37 @@ class SerialPanelWidget(QFrame):
         self.refresh_ports()
         self.set_simulation_mode(self.is_simulation)
 
+    def current_port(self) -> str:
+        return self.combo_port.currentData() or self.combo_port.currentText()
+
     def refresh_ports(self):
-        """Scans detected serial ports, keeping the preferred one selected."""
-        current = self.combo_port.currentText() or self.preferred_port
-        self.combo_port.clear()
+        """Scans detected serial ports.
+
+        Al abrir la interfaz se elige el USB de la carga si está enchufado (va
+        primero en la lista); si no, el último puerto usado. Al refrescar se
+        mantiene lo que esté elegido."""
         ports = SerialWorker.get_available_ports()
+        cep_present = any(label.startswith("CEP USB") for _p, label in ports)
+        if self._first_scan and cep_present:
+            current = ports[0][0]
+        else:
+            current = (self.current_port() if self.combo_port.count() else "") or self.preferred_port
+        self._first_scan = False
         # El puerto preferido se ofrece aunque no esté enchufado: el worker reintenta
         # abrirlo cada 1 s, así que se puede conectar y después enchufar el USB
-        if self.preferred_port and self.preferred_port not in ports:
-            ports.insert(0, self.preferred_port)
-        self.combo_port.addItems(ports)
-        idx = self.combo_port.findText(current)
+        paths = [p for p, _l in ports]
+        if self.preferred_port and self.preferred_port not in paths:
+            ports.append((self.preferred_port, os.path.basename(self.preferred_port) + " (no detectado)"))
+        self.combo_port.clear()
+        for path, label in ports:
+            self.combo_port.addItem(label, path)
+            self.combo_port.setItemData(self.combo_port.count() - 1, path, Qt.ToolTipRole)
+        idx = self.combo_port.findData(current)
         self.combo_port.setCurrentIndex(idx if idx >= 0 else 0)
+
+    def set_firmware(self, fw: str):
+        self.firmware = fw
+        self._update_status_display()
 
     def set_baudrate(self, baud: int):
         """Sets communication baudrate from SettingsDialog."""
@@ -120,12 +142,13 @@ class SerialPanelWidget(QFrame):
 
     def _update_status_display(self):
         if self.is_connected:
-            port = self.combo_port.currentText()
+            port = self.combo_port.currentText()   # etiqueta corta
             if self.is_simulation:
                 self.lbl_status.setText("● SIMULADOR ACTIVO")
                 self.lbl_status.setStyleSheet("color: #30D158; font-weight: 800; font-size: 11px;")
             else:
-                self.lbl_status.setText(f"● CONECTADO: {port}")
+                fw = f"  ·  fw {self.firmware}" if self.firmware else ""
+                self.lbl_status.setText(f"● CONECTADO: {port}{fw}")
                 self.lbl_status.setStyleSheet("color: #30D158; font-weight: 800; font-size: 11px;")
         else:
             if self.is_simulation:
@@ -137,7 +160,7 @@ class SerialPanelWidget(QFrame):
 
     def _toggle_connection(self):
         if not self.is_connected:
-            port = self.combo_port.currentText()
+            port = self.current_port()
             if not self.is_simulation:
                 self.preferred_port = port
                 self.settings.setValue("serial/port", port)
@@ -151,6 +174,7 @@ class SerialPanelWidget(QFrame):
         else:
             self.disconnect_requested.emit()
             self.is_connected = False
+            self.firmware = ""
             self.btn_connect.setText("CONECTAR")
             self.btn_connect.setProperty("class", "btn_primary")
             self.btn_connect.style().unpolish(self.btn_connect)

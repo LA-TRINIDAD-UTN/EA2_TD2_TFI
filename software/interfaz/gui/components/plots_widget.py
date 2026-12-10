@@ -210,6 +210,15 @@ class RealtimePlotsWidget(QFrame):
         AXIS_LABEL_WIDTH = 68
         for p in (self.plot_v, self.plot_i, self.plot_p, self.plot_t):
             p.getAxis('left').setWidth(AXIS_LABEL_WIDTH)
+            # Sin tiempo negativo al alejar con la rueda o arrastrar
+            p.plotItem.vb.setLimits(xMin=0.0)
+            # Zoom o arrastre horizontal del usuario: dejar de seguir al último punto
+            p.plotItem.vb.sigRangeChangedManually.connect(self._on_manual_range)
+        # V, I y P no son negativas: piso en 0 (el offset de calibración puede dar
+        # -0,00x A con la salida apagada, que queda pegado al borde)
+        for p in (self.plot_v, self.plot_i, self.plot_p):
+            p.plotItem.vb.setLimits(yMin=0.0)
+        self.follow_x = True
 
         layout.addLayout(self.plots_layout, stretch=1)
 
@@ -273,7 +282,14 @@ class RealtimePlotsWidget(QFrame):
         self.history_seconds = mapping.get(text, 60.0)
         self._auto_range_all()
 
+    def _on_manual_range(self, mask):
+        if mask[0] and self.follow_x:
+            self.follow_x = False
+            self.btn_autorange.setText("⊡ Escala (seguir)")
+
     def _auto_range_all(self):
+        self.follow_x = True
+        self.btn_autorange.setText("⊡ Escala")
         for plot in (self.plot_v, self.plot_i, self.plot_p, self.plot_t):
             if not plot.isHidden():
                 plot.enableAutoRange()
@@ -308,10 +324,10 @@ class RealtimePlotsWidget(QFrame):
             self.curve_t.setData(t_list, list(self.t_buffer))
 
         # Scroll X-axis synchronously via plot_v linked view
-        if t_list and self.history_seconds > 0:
+        if t_list and self.history_seconds > 0 and self.follow_x:
             latest_t = t_list[-1]
             min_t = max(0.0, latest_t - self.history_seconds)
-            self.plot_v.setXRange(min_t, latest_t, padding=0.02)
+            self.plot_v.setXRange(min_t, max(latest_t, min_t + 1.0), padding=0)
 
     def clear_plots(self):
         """Clears memory buffers and resets plot curves."""

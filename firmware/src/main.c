@@ -1,109 +1,69 @@
-#include <stdint.h>
-#include <stddef.h>
+/* =========================================================================
+ * CARGA ELECTRÓNICA PROGRAMABLE - FIRMWARE
+ *
+ * STM32F103C8 (GD32F103C8 en la Blue Pill) + FreeRTOS, sin HAL.
+ *
+ *   src/board.h      mapa de pines y relé
+ *   src/drivers/     periféricos: ADC, I2C, MCP4725, UART, encoder, botones, fan
+ *   src/app/         tareas: load (DAC, relé, protecciones), meas, ui, display,
+ *                    fan_ctrl, scpi_server + scpi_cmds, wdg
+ *   third_party/     FreeRTOS, scpi-parser, ssd1306
+ *
+ * Las tareas, sus prioridades y stacks están en app/tasks.h.
+ * ========================================================================= */
 #include "stm32f1xx.h"
 #include "FreeRTOS.h"
 #include "task.h"
-#include <stdio.h>
-#include "uartConfig/initUart.h"
-#include "uartConfig/scpi_task.h"
-#include "adcConfig/adc_init.h"
-#include "oledConfig/oled_init.h"
-#include "encoderConfig/encoder_init.h"
-#include "dacConfig/dac_init.h"
-#include "fanConfig/fan_init.h"
-#include "wdgConfig/wdg_init.h"
-
-//======= IMPLEMNTEAR READ Y WRITE PARA SCPI NO BLOQUEANTE LUEGO  =======
-
-/* Tarea de telemetría reservada para etapas posteriores
-void vSendTelemetryTask(void *pvParameters) {
-    (void) pvParameters;
-
-    while (1) {
-        float volt = 12.0f;
-        float courrent = 1.5f;
-        float temp = 25.0f;
-        const char* modo = "AUTO";
-        uint8_t out_activo = 1;
-        const char* estado = "OK";
-
-        // sendTelemetry(volt, courrent, temp, modo, out_activo, estado);
-
-        vTaskDelay(pdMS_TO_TICKS(100));
-    }
-}
-*/
-
-/////////////////////////////////////////////////////////////////////      MAIN      //////////////////////////////////////////////////////////////////
+#include "board.h"
+#include "app/tasks.h"
+#include "app/load.h"
+#include "app/meas.h"
+#include "app/ui.h"
+#include "app/display.h"
+#include "app/fan_ctrl.h"
+#include "app/scpi_server.h"
+#include "app/wdg.h"
+#include "app/calib.h"
 
 int main(void) {
-    // 1. Actualizar frecuencia del reloj del sistema (72 MHz)
     SystemCoreClockUpdate();
 
     // Causa del último reset, antes de que algo toque RCC->CSR
     wdg_check_reset_cause();
 
-    // 2. Inicializar periféricos (USART1 a 115200 baudios con interrupciones)
-    usart1_init();
+    calib_init();
 
-    // 3. Inicializar cola y crear tarea FreeRTOS de SCPI
-    scpi_task_init();
+    // El ADC antes que load_init, que le configura el watchdog analógico. El
+    // relé arranca abierto igual: PB12 sin configurar deja a Q3 cortado.
+    meas_init();
+    load_init();
+    ui_init();
+    fan_ctrl_init();
+    display_init();
+    scpi_server_init();
 
-    adc_init();
-    oled_init();
+    tasks_create_all();
 
-    adc_task_init();
-    ui_task_init();
-    dac_task_init();
-    fan_task_init();
-    oled_task_init();
-    wdg_task_init();
-
-    // Si el arranque viene de un reset del watchdog, queda latcheado como falla:
-    // la salida no se habilita hasta que se reconozca (OLED [WDG] / SCPI).
+    // Un arranque por reset del watchdog queda latcheado como falla: la salida
+    // no se habilita hasta que se reconozca (OLED [WDG] / SCPI).
     if (wdg_was_watchdog_reset()) {
-        g_protection_tripped = PROT_WDG_RESET;
+        load_protection_trip(PROT_WDG_RESET);
     }
-    
-    // 4. Iniciar planificador de FreeRTOS
+
     vTaskStartScheduler();
 
     while (1) {
-        // Bucle infinito en caso de error al iniciar el scheduler
+        // No se llega: vTaskStartScheduler no vuelve
     }
 }
 
-/* =========================================================================
- * HOOK DE DESBORDAMIENTO DE PILA (configCHECK_FOR_STACK_OVERFLOW = 2)
- * Si alguna tarea satura su stack, corta el relé inmediatamente y se detiene.
- * ========================================================================= */
-void vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName) {
-    (void)xTask;
-
-    // Desconectar carga abriendo el relé PB12
-    GPIOB->BRR = GPIO_BRR_BR12;
-
-    // Queda registrado para DIAGnostic:CRASh? después del reset del IWDG
-    wdg_log_stack_overflow(pcTaskName);
-
+/* configCHECK_FOR_STACK_OVERFLOW = 2: una tarea desbordó su stack. Se abre el
+ * relé, se anota para DIAGnostic:CRASh? y se espera al IWDG. */
+void vApplicationStackOverflowHook(TaskHandle_t task, char *name) {
+    (void)task;
+    board_relay_force_open();
+    wdg_log_stack_overflow(name);
     __disable_irq();
     while (1) {
     }
-}
-
-
-/* =========================================================================
- * LOCKS DE MALLOC PARA NEWLIB (configUSE_NEWLIB_REENTRANT = 1)
- * El heap de newlib (_sbrk) es uno solo para todas las tareas; _dtoa_r pide
- * memoria ahí cada vez que se formatea un float. Suspender el scheduler
- * alcanza porque ninguna ISR usa malloc ni printf.
- * ========================================================================= */
-void __malloc_lock(struct _reent *r) {
-    (void)r;
-    vTaskSuspendAll();
-}
-
-void __malloc_unlock(struct _reent *r) {
-    (void)r;
-    (void)xTaskResumeAll();
 }

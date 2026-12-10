@@ -25,6 +25,30 @@ class ScpiProtocol:
     CMD_OUTP_QUERY = "OUTP:STAT?\n"
     CMD_PROT_TRIP_QUERY = "OUTP:PROT:TRIP?\n"
     CMD_PROT_CLEAR = "OUTP:PROT:CLE\n"
+    # DUT que no entrega lo pedido (firmware 0.5): anti-windup o corte
+    CMD_LIM_QUERY = "OUTP:LIM?\n"
+    CMD_LIM_MODE_QUERY = "OUTP:LIM:MODE?\n"
+    LIM_MODES = ("TRACK", "TRIP")
+
+    # --- Calibration Subsystem (CALibration, firmware 0.5) ---
+    # Coeficientes por canal: (clave, comando, cantidad de valores)
+    CAL_CHANNELS = (
+        ("volt", "CAL:VOLT", 2),     # ganancia, offset [V]
+        ("curr", "CAL:CURR", 2),     # ganancia, offset [A] de la medición
+        ("dac",  "CAL:DAC",  2),     # ganancia, offset [A] de la consigna
+        ("temp", "CAL:TEMP", 1),     # offset [°C]
+    )
+    # Rangos que acepta el firmware (fuera de esto responde -224)
+    CAL_RANGES = {
+        "gain": (0.90, 1.10),
+        "volt_offset": (-0.5, 0.5),
+        "curr_offset": (-0.1, 0.1),
+        "dac_offset": (-0.1, 0.1),
+        "temp_offset": (-10.0, 10.0),
+    }
+    CMD_CAL_SAVE = "CAL:SAVE\n"
+    CMD_CAL_DEFAULT = "CAL:DEF\n"
+    CMD_CAL_STATE_QUERY = "CAL:STAT?\n"
 
     # --- Source Subsystem (SOURce) ---
     CMD_FUNC_QUERY = "SOUR:FUNC?\n"
@@ -57,12 +81,13 @@ class ScpiProtocol:
         "P_TRIP_OPP": 65.0, # Firmware OPP trip point
         "R_MIN": 1.0,       # Min resistance in CR mode
         "R_MAX": 1000.0,    # Max resistance in CR mode
-        "T_TRIP_OTP": 60.0, # Firmware OTP trip point (current lab threshold)
+        "T_TRIP_OTP": 70.0, # Firmware OTP trip point (LOAD_OTP_TRIP_C)
     }
 
     # Known trip status strings from OUTP:PROT:TRIP?
     PROTECTION_TRIPS = (
-        "NONE", "OVP", "OCP", "OPP", "OTP", "SENSOR_FAULT", "FAN_STALL", "WDG_RESET"
+        "NONE", "OVP", "OCP", "OCP_FAST", "OPP", "OTP", "SENSOR_FAULT", "FAN_STALL",
+        "WDG_RESET", "LIMIT", "VCUT"
     )
 
     @classmethod
@@ -96,6 +121,66 @@ class ScpiProtocol:
             return f"SOUR:POW:LEV {v:.2f}\n"
         else:
             raise ValueError(f"Unsupported mode: {mode}")
+
+    @staticmethod
+    def format_set_vcut(volts: float) -> str:
+        """Corte por tensión mínima en la carga (firmware 0.5): 0 lo apaga."""
+        return f"SOUR:VOLT:CUT {max(0.0, float(volts)):.3f}\n"
+
+    @staticmethod
+    def parse_idn(response: str) -> dict:
+        """'La Trinidad,CEP,0000,0.5+82fc6d2 2026-12-10' -> fabricante, modelo, versión."""
+        parts = [p.strip() for p in response.strip().split(",")]
+        fw = parts[3] if len(parts) > 3 else ""
+        version = fw.split("+")[0].split()[0] if fw else ""
+        try:
+            major, minor = (int(x) for x in version.split(".")[:2])
+        except ValueError:
+            major, minor = 0, 0
+        return {"maker": parts[0] if parts else "", "model": parts[1] if len(parts) > 1 else "",
+                "firmware": fw, "version": (major, minor)}
+
+    @classmethod
+    def format_set_lim_mode(cls, mode: str) -> str:
+        mode_u = mode.upper().strip()
+        if mode_u not in cls.LIM_MODES:
+            raise ValueError(f"Modo de límite inválido: {mode}")
+        return f"OUTP:LIM:MODE {mode_u}\n"
+
+    @classmethod
+    def format_set_cal(cls, key: str, values) -> str:
+        """CAL:VOLT 1.019618,0.039199 y similares. values: tupla de floats."""
+        for k, cmd, n in cls.CAL_CHANNELS:
+            if k == key:
+                if len(values) != n:
+                    raise ValueError(f"{cmd} lleva {n} valores")
+                return cmd + " " + ",".join(f"{float(v):.6f}" for v in values) + "\n"
+        raise ValueError(f"Canal de calibración desconocido: {key}")
+
+    @classmethod
+    def cal_range_errors(cls, key: str, values) -> list:
+        """Lista de problemas de rango, vacía si el firmware lo va a aceptar."""
+        r = cls.CAL_RANGES
+        errs = []
+        if key == "temp":
+            lo, hi = r["temp_offset"]
+            if not lo <= values[0] <= hi:
+                errs.append(f"offset de temperatura fuera de {lo} a {hi} °C")
+            return errs
+        lo, hi = r["gain"]
+        if not lo <= values[0] <= hi:
+            errs.append(f"ganancia de {key} fuera de {lo} a {hi}")
+        lo, hi = r[f"{key}_offset"]
+        if not lo <= values[1] <= hi:
+            errs.append(f"offset de {key} fuera de {lo} a {hi}")
+        return errs
+
+    @staticmethod
+    def parse_float_list(response: str) -> Optional[list]:
+        try:
+            return [float(p) for p in response.strip().split(",")]
+        except ValueError:
+            return None
 
     @classmethod
     def format_query_level(cls, mode: str) -> str:

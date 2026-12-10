@@ -1,6 +1,6 @@
 # Carga Electrónica Programable
 
-> Carga electrónica programable para ensayar fuentes y baterías en modos CC, CR y CP, hasta 5 A, 30 V y 60 W. Se controla desde el panel o desde la PC por SCPI.
+> Carga electrónica programable para ensayar fuentes y baterías en modos CC, CR y CP, hasta 5 A, 30 V y 60 W. Se controla desde el panel o desde la PC por SCPI, por USB o por UART.
 
 ![Foto del dispositivo](fotos/final.jpg)
 
@@ -17,7 +17,7 @@ UTN Facultad Regional Córdoba · 2026
 
 ## Descripción
 
-Un lazo analógico fija la corriente que se absorbe del dispositivo bajo ensayo con un MOSFET en zona lineal. Un STM32 con FreeRTOS genera la consigna, mide tensión, corriente y temperatura, maneja las protecciones y atiende el panel y los comandos SCPI. Una aplicación de PC grafica las lecturas y hace el ensayo de descarga de baterías.
+Un lazo analógico fija la corriente que se absorbe del dispositivo bajo ensayo con un MOSFET en zona lineal. Un STM32 con FreeRTOS genera la consigna, mide tensión, corriente y temperatura, maneja las protecciones y atiende el panel y los comandos SCPI. Una aplicación de PC grafica las lecturas, hace el ensayo de descarga de baterías y carga la calibración, que queda guardada en la flash del microcontrolador.
 
 ![Diagrama en bloques](fotos/diag_bloques.png)
 
@@ -60,7 +60,7 @@ LTspice: estabilidad del lazo y respuesta al escalón. Los archivos están en [`
 ```
 simulaciones/   Archivos de simulación LTspice
 hardware/       Esquemático y PCB (KiCad), gerbers y piezas mecánicas
-firmware/       Firmware del STM32 (FreeRTOS)
+firmware/       Firmware del STM32 (FreeRTOS); compilación y comandos en firmware/README.md
 software/       Aplicación de PC
 informe/        Informe técnico final en PDF
 fotos/          Imágenes de este README
@@ -76,4 +76,4 @@ Copyright © 2026 Alejo López Demichelis, Agustín Suppo Laguia y Laureano Rein
 | `hardware/`             | [CERN-OHL-S-2.0](hardware/LICENSE)               |
 | `informe/`, `fotos/`    | [CC BY-SA 4.0](informe/LICENSE)                  |
 
-Código de terceros incluido en `firmware/`, con su licencia original: FreeRTOS (MIT), CMSIS de Arm y ST (Apache-2.0), [stm32-ssd1306](https://github.com/afiskon/stm32-ssd1306) (MIT) y [scpi-parser](https://github.com/j123b567/scpi-parser) (BSD-2-Clause).
+Código de terceros incluido en `firmware/`, con su licencia original: FreeRTOS (MIT), CMSIS de Arm y ST (Apache-2.0), [stm32-ssd1306](https://github.com/afiskon/stm32-ssd1306) (MIT), [scpi-parser](https://github.com/j123b567/scpi-parser) (BSD-2-Clause) y [TinyUSB](https://github.com/hathach/tinyusb) (MIT).

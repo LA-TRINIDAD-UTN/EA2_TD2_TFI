@@ -22,6 +22,7 @@ from gui.styles import COLOR_CURRENT, COLOR_CAPACITY, COLOR_ENERGY, COLOR_VOLTAG
 class BatteryPanelWidget(QFrame):
     # Signals to MainWindow
     cutoff_tripped = pyqtSignal(dict)       # Emitted when cut-off voltage is reached
+    cutoff_changed = pyqtSignal(float)      # Nuevo umbral: se reenvía a la carga (SOUR:VOLT:CUT)
     setpoint_changed = pyqtSignal(float)    # Updates CC discharge current
     load_toggle_requested = pyqtSignal(bool)# Requests load state change
 
@@ -43,6 +44,7 @@ class BatteryPanelWidget(QFrame):
         self.is_running: bool = False
         self.is_load_active: bool = False
         self.cutoff_reached: bool = False
+        self._below_since = None
 
         # Internal test data log for CSV export
         self.test_log_data = []
@@ -142,7 +144,7 @@ class BatteryPanelWidget(QFrame):
         self.spin_v_cut.setSuffix(" V")
         self.spin_v_cut.setValue(9.600)
         self.spin_v_cut.setFixedWidth(110)
-        self.spin_v_cut.valueChanged.connect(lambda v: setattr(self, 'cutoff_voltage', v))
+        self.spin_v_cut.valueChanged.connect(self._on_vcut_changed)
         row2.addWidget(self.spin_v_cut)
         p_layout.addLayout(row2)
 
@@ -238,6 +240,30 @@ class BatteryPanelWidget(QFrame):
         layout.addLayout(act_row)
         layout.addStretch()
 
+    def _on_vcut_changed(self, v: float):
+        self.cutoff_voltage = v
+        self.cutoff_changed.emit(v)
+
+    def finish(self, v: float, by_load: bool):
+        """Fin del ensayo por tensión mínima. by_load: lo cortó la carga (VCUT)."""
+        if self.cutoff_reached:
+            return
+        self.cutoff_reached = True
+        self.lbl_test_state.setText("FINALIZADO (V_MIN)")
+        self.lbl_test_state.setStyleSheet(
+            "background-color: #172554; color: #38BDF8; font-size: 10px; font-weight: 800; "
+            "padding: 2px 6px; border-radius: 4px; border: 1px solid #0284C7;"
+        )
+        total_s = int(self.elapsed_seconds)
+        self.cutoff_tripped.emit({
+            'voltage': v,
+            'mah': self.accumulated_mah,
+            'wh': self.accumulated_wh,
+            'time_str': f"{total_s // 3600:02d}:{(total_s % 3600) // 60:02d}:{total_s % 60:02d}",
+            'cutoff': self.cutoff_voltage,
+            'by_load': by_load,
+        })
+
     def _on_curr_changed(self, val: float):
         self.discharge_current = val
         self.setpoint_changed.emit(val)
@@ -254,6 +280,7 @@ class BatteryPanelWidget(QFrame):
         self.elapsed_seconds = 0.0
         self.last_ts = 0.0
         self.cutoff_reached = False
+        self._below_since = None
         self.test_log_data.clear()
 
         self.lbl_timer.setText("⏱ Tiempo: 00:00:00")
@@ -311,22 +338,16 @@ class BatteryPanelWidget(QFrame):
                 # Append data point for battery curve export
                 self.test_log_data.append((self.elapsed_seconds, v, i, p, self.accumulated_mah, self.accumulated_wh))
 
-                # Check cut-off condition (ensure v > 0.4 to avoid false trip when disconnected)
+                # Respaldo del corte de la carga (SOUR:VOLT:CUT, 0,5 s): si en 1 s
+                # la carga no cortó (firmware viejo o comando perdido), corta la PC.
+                # v > 0.4 para no cortar con el DUT desconectado.
                 if v <= self.cutoff_voltage and v > 0.4:
-                    self.cutoff_reached = True
-                    self.lbl_test_state.setText("FINALIZADO (V_MIN)")
-                    self.lbl_test_state.setStyleSheet(
-                        "background-color: #172554; color: #38BDF8; font-size: 10px; font-weight: 800; "
-                        "padding: 2px 6px; border-radius: 4px; border: 1px solid #0284C7;"
-                    )
-                    stats = {
-                        'voltage': v,
-                        'mah': self.accumulated_mah,
-                        'wh': self.accumulated_wh,
-                        'time_str': f"{h:02d}:{m:02d}:{s:02d}",
-                        'cutoff': self.cutoff_voltage
-                    }
-                    self.cutoff_tripped.emit(stats)
+                    if self._below_since is None:
+                        self._below_since = ts
+                    elif ts - self._below_since >= 1.0:
+                        self.finish(v, by_load=False)
+                else:
+                    self._below_since = None
 
             self.last_ts = ts
         else:
