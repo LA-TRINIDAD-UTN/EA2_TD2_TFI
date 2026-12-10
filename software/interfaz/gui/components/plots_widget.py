@@ -21,6 +21,39 @@ pg.setConfigOption('background', '#121520')
 pg.setConfigOption('foreground', '#8A99B5')
 pg.setConfigOptions(antialias=True)
 
+
+class TimeAxis(pg.AxisItem):
+    """Eje de tiempo transcurrido en m:ss (h:mm:ss pasada la hora), con marcas
+    en pasos de reloj. Sin esto pyqtgraph pasa a "ks" después de 1000 s."""
+
+    PASOS = (0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.enableAutoSIPrefix(False)
+
+    def tickSpacing(self, minVal, maxVal, size):
+        rango = maxVal - minVal
+        if rango <= 0:
+            return [(1.0, 0)]
+        objetivo = rango / max(2.0, size / 90.0)    # una marca cada ~90 px
+        mayor = next((p for p in self.PASOS if p >= objetivo), self.PASOS[-1])
+        menor = next((p for p in reversed(self.PASOS) if p <= mayor / 4), mayor / 5)
+        return [(mayor, 0), (menor, 0)]
+
+    def tickStrings(self, values, scale, spacing):
+        out = []
+        for v in values:
+            if v < 0:
+                out.append("")
+                continue
+            t = int(round(v)) if spacing >= 1 else v
+            h, resto = divmod(int(t), 3600)
+            m, sec = divmod(resto, 60)
+            frac = f"{v % 1:.1f}"[1:] if spacing < 1 else ""
+            out.append(f"{h}:{m:02d}:{sec:02d}{frac}" if h else f"{m}:{sec:02d}{frac}")
+        return out
+
 def _make_chip_style(color: str, bg_tint: str, bg_checked: str, border_dim: str) -> str:
     """Generates styled badge/box CSS for channel checkboxes."""
     return f"""
@@ -166,7 +199,7 @@ class RealtimePlotsWidget(QFrame):
         self.plots_layout.setSpacing(4)
 
         # 1. Voltage Subplot (V)
-        self.plot_v = pg.PlotWidget()
+        self.plot_v = pg.PlotWidget(axisItems={'bottom': TimeAxis(orientation='bottom')})
         self.plot_v.showGrid(x=True, y=True, alpha=0.18)
         self.plot_v.setLabel('left', 'Tensión', units='V', color=COLOR_VOLTAGE)
         self.plot_v.plotItem.vb.setLimits(minYRange=0.5)
@@ -175,7 +208,7 @@ class RealtimePlotsWidget(QFrame):
         self.plots_layout.addWidget(self.plot_v, stretch=1)
 
         # 2. Current Subplot (I) - Synchronized with V
-        self.plot_i = pg.PlotWidget()
+        self.plot_i = pg.PlotWidget(axisItems={'bottom': TimeAxis(orientation='bottom')})
         self.plot_i.showGrid(x=True, y=True, alpha=0.18)
         self.plot_i.setLabel('left', 'Corriente', units='A', color=COLOR_CURRENT)
         self.plot_i.plotItem.vb.setLimits(minYRange=0.2)
@@ -185,7 +218,7 @@ class RealtimePlotsWidget(QFrame):
         self.plots_layout.addWidget(self.plot_i, stretch=1)
 
         # 3. Power Subplot (P) - Synchronized with V (Hidden by default in 2-plot mode)
-        self.plot_p = pg.PlotWidget()
+        self.plot_p = pg.PlotWidget(axisItems={'bottom': TimeAxis(orientation='bottom')})
         self.plot_p.showGrid(x=True, y=True, alpha=0.18)
         self.plot_p.setLabel('left', 'Potencia', units='W', color=COLOR_POWER)
         self.plot_p.plotItem.vb.setLimits(minYRange=2.0)
@@ -196,7 +229,7 @@ class RealtimePlotsWidget(QFrame):
         self.plots_layout.addWidget(self.plot_p, stretch=0)
 
         # 4. Temperature Subplot (T) - Synchronized with V (Hidden by default in 2-plot mode)
-        self.plot_t = pg.PlotWidget()
+        self.plot_t = pg.PlotWidget(axisItems={'bottom': TimeAxis(orientation='bottom')})
         self.plot_t.showGrid(x=True, y=True, alpha=0.18)
         self.plot_t.setLabel('left', 'Temperatura', units='°C', color=COLOR_TEMPERATURE)
         self.plot_t.plotItem.vb.setLimits(minYRange=5.0)
@@ -260,7 +293,7 @@ class RealtimePlotsWidget(QFrame):
                 continue
             is_bottom = (p == visible_plots[-1]) if visible_plots else False
             if is_bottom:
-                p.setLabel('bottom', 'Tiempo transcurrido', units='s', color='#8A99B5')
+                p.setLabel('bottom', 'Tiempo transcurrido [m:ss]', color='#8A99B5')
                 p.showAxis('bottom', True)
             else:
                 p.setLabel('bottom', '')
