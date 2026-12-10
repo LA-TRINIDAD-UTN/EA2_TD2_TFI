@@ -363,7 +363,9 @@ class MainWindow(QMainWindow):
         self.plots_widget.add_telemetry_point(data)
 
         # 4. Update Battery Test if active
-        if self.battery_dialog is not None:
+        # Sólo con la ventana del ensayo abierta: cerrada, el panel no integra ni
+        # corta (antes su corte de respaldo seguía vigilando y apagaba la carga)
+        if self.battery_dialog is not None and self.battery_dialog.isVisible():
             self.battery_dialog.panel.process_telemetry(v, i, p, ts, self.control_panel.is_load_on)
 
         # 5. Continuous Auto-Logging to CSV if enabled
